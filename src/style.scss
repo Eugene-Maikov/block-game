@@ -252,7 +252,9 @@ header strong {
 }
 // Only the tiles already in a completed line catch the light.
 .line:not(.hint) .block {
-  filter: brightness(1.22) saturate(1.25);
+  &::before {
+    background: linear-gradient(#fffbc6, #ffcd54);
+  }
 }
 .hint {
   background: rgba(12, 4, 0, 0.68);
@@ -316,9 +318,15 @@ header strong {
   left: 0;
   top: 0;
   pointer-events: none;
-  filter: drop-shadow(0 5px 4px #19080077);
+  transform: translate3d(-200vw, 0, 0);
   margin-top: calc(var(--unit) * -0.32);
   will-change: transform;
+}
+.ghost .block {
+  box-shadow:
+    inset 0 0.025em #ffefbc,
+    inset 0 -0.045em #914315,
+    0 3px 4px #19080066;
 }
 .land {
   animation: land 0.15s;
@@ -387,7 +395,8 @@ small {
 }
 @keyframes clear {
   0% {
-    filter: brightness(1.5);
+    opacity: 1;
+    transform: scale(1.04);
   }
   100% {
     transform: scale(0.3);

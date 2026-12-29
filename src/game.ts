@@ -83,6 +83,20 @@ const lines = range(N).flatMap((i) => [
 ]);
 export const bonus = [0, 10, 20, 60, 80, 100, 120];
 export type Target = Point | "pocket";
+// Shared by hover and release. Never change the round or draw a new tray here.
+export function placement(board: boolean[], id: number, [x, y]: Point) {
+  if (!fits(board, id, x, y)) return;
+  const added = shapes[id].cells.map(([dx, dy]) => (y + dy) * N + x + dx);
+  const full = lines.filter((line) =>
+    line.every((i) => board[i] || added.includes(i)),
+  );
+  return {
+    added,
+    cleared: [...new Set(full.flat())],
+    gain: added.length + bonus[full.length],
+  };
+}
+
 export function move(
   r: Round,
   slot: number,
@@ -100,14 +114,11 @@ export function move(
     if (slots[pocket] !== empty) return;
     slots[pocket] = id;
   } else {
-    const [x, y] = target;
-    if (!fits(board, id, x, y)) return;
-    added = shapes[id].cells.map(([dx, dy]) => (y + dy) * N + x + dx);
+    const plan = placement(board, id, target);
+    if (!plan) return;
+    ({ added, cleared, gain } = plan);
     for (const i of added) board[i] = true;
-    const full = lines.filter((line) => line.every((i) => board[i]));
-    cleared = [...new Set(full.flat())];
     for (const i of cleared) board[i] = false;
-    gain = added.length + bonus[full.length];
   }
   slots[slot] = empty;
   if (slots.slice(0, 3).every((v) => v === empty))

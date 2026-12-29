@@ -113,3 +113,50 @@ test("touch: bottom right placement above pocket, deposit, resume", async ({
   await page.getByText("Продолжить").tap();
   await expect(page.locator(".pocket .block")).toHaveCount(2);
 });
+
+test("preview tracks the pointer, cancels cleanly and releases at the final location", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.evaluate(() =>
+    localStorage.setItem(
+      "block-game:v1",
+      JSON.stringify({
+        best: 0,
+        round: {
+          board: Array.from({ length: 100 }, (_, i) => i >= 90 && i < 97),
+          slots: [3, 9, 10, -1],
+          score: 0,
+        },
+      }),
+    ),
+  );
+  await page.reload();
+  await page.getByText("Продолжить").click();
+  const a = (await page.locator(".slot").first().boundingBox())!;
+  const b = (await page.locator(".cell").nth(98).boundingBox())!;
+  const start = async () => {
+    await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+    await expect(page.locator(".hint")).toHaveCount(3);
+    await expect(page.locator(".line")).toHaveCount(10);
+  };
+  await start();
+  await page.locator(".slot").first().dispatchEvent("pointercancel");
+  await page.mouse.up();
+  await expect(page.locator(".hint,.line,.ghost")).toHaveCount(0);
+  await start();
+  await page.mouse.move(b.x + b.width / 2, b.y - b.height / 2);
+  await page.mouse.up();
+  await expect(page.locator(".hint,.line,.ghost")).toHaveCount(0);
+  await expect(page.locator(".cell:nth-child(89) .block")).toHaveCount(1);
+  await expect(page.locator(".cell .block")).toHaveCount(10);
+});
+
+test("frame counter is opt-in", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("output")).toHaveCount(0);
+  await page.goto("/?fps=1");
+  await expect(page.locator("output")).toContainText("FPS");
+});

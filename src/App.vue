@@ -2,7 +2,7 @@
 import { computed, ref, shallowRef, onUnmounted, watch } from "vue";
 import { useGame } from "./store";
 import {
-  move,
+  placement,
   N,
   shapes,
   pocket,
@@ -75,11 +75,53 @@ type Drag = {
   origin: DOMRect;
 };
 const drag = shallowRef<Drag>();
-const preview = computed(() => {
+// Coordinates live inside a shallow ref. Only picking up and dropping
+// a piece should invalidate the Vue component.
+const ghost = ref<HTMLElement>();
+let pendingFrame = 0;
+let previousTarget: Target | undefined;
+let hints: number[] = [];
+let lines: number[] = [];
+const pocketReady = ref(false);
+
+function highlight(next: number[], previous: number[], name: string) {
+  const cells = board.value?.children;
+  if (!cells) return;
+  for (const i of previous)
+    if (!next.includes(i)) cells[i].classList.remove(name);
+  for (const i of next) if (!previous.includes(i)) cells[i].classList.add(name);
+}
+
+function showTarget(target?: Target) {
+  if (
+    previousTarget === target ||
+    (Array.isArray(target) &&
+      Array.isArray(previousTarget) &&
+      target[0] === previousTarget[0] &&
+      target[1] === previousTarget[1])
+  )
+    return;
+  previousTarget = target;
+  pocketReady.value = target === "pocket";
   const d = drag.value;
-  if (!d?.target || !game.round || d.target === "pocket") return;
-  return move(game.round, d.slot, d.target, () => 0);
-});
+  const plan =
+    Array.isArray(target) && d && game.round
+      ? placement(game.round.board, d.id, target)
+      : undefined;
+  const added = plan?.added ?? [],
+    cleared = plan?.cleared ?? [];
+  highlight(added, hints, "hint");
+  highlight(cleared, lines, "line");
+  hints = added;
+  lines = cleared;
+}
+function paintDrag() {
+  pendingFrame = 0;
+  const d = drag.value;
+  if (!d || !ghost.value) return;
+  ghost.value.style.transform = "translate3d(" + d.x + "px," + d.y + "px,0)";
+  showTarget(d.target);
+}
 function grab(e: PointerEvent, slot: number, id: number) {
   if (
     drag.value ||
@@ -132,14 +174,17 @@ function follow(e: PointerEvent) {
     : inside && !onBoard
       ? "pocket"
       : [col, row];
-  drag.value = { ...d, x, y, target };
+  d.x = x;
+  d.y = y;
+  d.target = target;
+  if (!pendingFrame) pendingFrame = requestAnimationFrame(paintDrag);
 }
 function release(e: PointerEvent) {
   if (drag.value?.pointer !== e.pointerId) return;
   follow(e);
   const d = drag.value;
   const result = d.target && game.play(d.slot, d.target);
-  drag.value = undefined;
+  cancel();
   if (!result) {
     const el = tray.value?.children[d.slot]?.firstElementChild;
     if (el) {
@@ -173,6 +218,9 @@ function release(e: PointerEvent) {
   if (!game.round) ended.value = result.round;
 }
 function cancel() {
+  cancelAnimationFrame(pendingFrame);
+  pendingFrame = 0;
+  showTarget();
   drag.value = undefined;
 }
 window.addEventListener("blur", cancel);
@@ -180,6 +228,7 @@ window.addEventListener("resize", cancel);
 onUnmounted(() => {
   window.removeEventListener("blur", cancel);
   window.removeEventListener("resize", cancel);
+  cancel();
   resetEffects();
   cancelAnimationFrame(raf);
 });
@@ -243,15 +292,7 @@ onUnmounted(() => {
       </header>
       <div class="frame">
         <div ref="board" class="board" aria-label="Поле 10 на 10">
-          <div
-            v-for="(filled, i) in current.board"
-            :key="i"
-            class="cell"
-            :class="{
-              line: preview?.cleared.includes(i),
-              hint: preview?.added.includes(i),
-            }"
-          >
+          <div v-for="(filled, i) in current.board" :key="i" class="cell">
             <i
               v-if="filled || gone.includes(i)"
               class="block"
@@ -267,7 +308,7 @@ onUnmounted(() => {
           class="slot"
           :class="{
             pocket: i === pocket,
-            ready: i === pocket && id === empty && drag?.target === 'pocket',
+            ready: i === pocket && id === empty && pocketReady,
             dim: !available?.[i],
             held: drag?.slot === i,
           }"
@@ -293,10 +334,10 @@ onUnmounted(() => {
     </section>
     <div
       v-if="drag"
+      ref="ghost"
       class="ghost"
       :style="{
         '--unit': drag.size + 'px',
-        transform: 'translate3d(' + drag.x + 'px,' + drag.y + 'px,0)',
       }"
     >
       <Piece :id="drag.id" />
