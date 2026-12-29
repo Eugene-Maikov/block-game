@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 190">
+<defs>
+<linearGradient id="a" x2=".25" y2="1"><stop stop-color="#ffda81"/><stop offset="1" stop-color="#f39736"/></linearGradient>
+<linearGradient id="b" x2=".25" y2="1"><stop stop-color="#ed9851"/><stop offset="1" stop-color="#c55321"/></linearGradient>
+<g id="tile"><rect width="50" height="55" rx="10" fill="#853a1c"/><rect width="50" height="51" rx="10" fill="#ab511e"/><rect x="1" y="1" width="48" height="47" rx="9" stroke="#ffdf98" stroke-width="2"/><path d="M7 17V11Q7 7 12 7H30" stroke="#fff2ca" stroke-width="3" stroke-linecap="round" fill="none" opacity=".66"/></g>
+</defs>
+<g transform="rotate(-9 100 95)" fill="url(#a)">
+<use href="#tile" x="20" y="108"/><use href="#tile" x="74" y="108"/><use href="#tile" x="128" y="108"/>
+<use href="#tile" x="20" y="54"/><use href="#tile" x="74" y="54" fill="url(#b)"/><use href="#tile" x="74" y="0" fill="url(#b)"/>
+<use href="#tile" x="128" y="54" fill="url(#b)"/>
+</g>
+<path fill="#e99b34" d="M160 1q2 17 16 18-14 2-16 18-2-16-16-18 14-1 16-18M31 26q1 10 11 12-10 1-11 11-2-10-11-11 9-2 11-12"/>
+</svg>

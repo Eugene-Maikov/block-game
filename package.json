@@ -1,0 +1,33 @@
+{
+  "name": "block-game",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "packageManager": "pnpm@10.17.1",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run tests",
+    "e2e": "playwright test",
+    "lint": "eslint src tests"
+  },
+  "dependencies": {
+    "vue": "^3.5.0",
+    "pinia": "^3.0.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6",
+    "vite": "^7",
+    "vite-plugin-pwa": "^1",
+    "typescript": "~5.9.3",
+    "vue-tsc": "^3",
+    "vitest": "^4",
+    "sass": "^1.90",
+    "eslint": "^9",
+    "typescript-eslint": "^8",
+    "eslint-plugin-vue": "^10",
+    "@playwright/test": "1.66.1",
+    "prettier": "^3"
+  }
+}
