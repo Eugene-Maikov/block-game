@@ -11,6 +11,7 @@ import {
   type Target,
   type Round,
 } from "./game";
+import { createSnap } from "./snap";
 import Piece from "./Piece.vue";
 
 const game = useGame();
@@ -61,6 +62,7 @@ function restart() {
   confirming.value = false;
 }
 type Drag = {
+  snap: ReturnType<typeof createSnap>;
   fromX: number;
   fromY: number;
   pointer: number;
@@ -136,6 +138,7 @@ function grab(e: PointerEvent, slot: number, id: number) {
   const bounds = board.value!.getBoundingClientRect();
   el.setPointerCapture(e.pointerId);
   drag.value = {
+    snap: createSnap(game.round.board.slice(), id),
     fromX: e.clientX,
     fromY: e.clientY,
     pointer: e.pointerId,
@@ -159,24 +162,25 @@ function follow(e: PointerEvent) {
   const lift =
     e.pointerType === "mouse" ? 0 : Math.min(80, Math.max(60, size * 2));
   const y = e.clientY - lift - (size * s.h) / 2;
-  const col = Math.round((x - bounds.left) / size),
-    row = Math.round((y - bounds.top) / size);
+  const col = (x - bounds.left) / size,
+    row = (y - bounds.top) / size;
   const inside =
     e.clientX >= bag.left &&
     e.clientX <= bag.right &&
     e.clientY >= bag.top &&
     e.clientY <= bag.bottom;
   // A fingertip can cross the pocket while the lifted piece is on the last row.
-  const onBoard = col >= 0 && row >= 0 && col + s.w <= N && row + s.h <= N;
+  const overBoard =
+    col >= -0.5 && row >= -0.5 && col + s.w < N + 0.5 && row + s.h < N + 0.5;
   const moved = Math.hypot(d.fromX - e.clientX, d.fromY - e.clientY) > 5;
-  const target: Target | undefined = !moved
-    ? undefined
-    : inside && !onBoard
-      ? "pocket"
-      : [col, row];
+  const overPocket = inside && !overBoard;
+  // Don't pull a touch back onto the bottom row when returning to the tray.
+  const inTray = !overBoard && e.clientY >= bag.top + bag.height / 2;
+  const snap = moved && !overPocket && !inTray ? d.snap(col, row) : undefined;
+  // Only the shadow tracks the drop target. The held piece follows the pointer.
   d.x = x;
   d.y = y;
-  d.target = target;
+  d.target = moved && overPocket ? "pocket" : snap;
   if (!pendingFrame) pendingFrame = requestAnimationFrame(paintDrag);
 }
 function release(e: PointerEvent) {

@@ -160,3 +160,55 @@ test("frame counter is opt-in", async ({ page }) => {
   await page.goto("/?fps=1");
   await expect(page.locator("output")).toContainText("FPS");
 });
+
+test("near miss snaps into the gap shown by the shadow, far miss returns", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.evaluate(() =>
+    localStorage.setItem(
+      "block-game:v1",
+      JSON.stringify({
+        best: 0,
+        round: {
+          board: Array.from({ length: 100 }, (_, i) =>
+            [43, 46, 53, 56].includes(i),
+          ),
+          slots: [9, 1, 2, -1],
+          score: 0,
+        },
+      }),
+    ),
+  );
+  await page.reload();
+  await page.getByText("Продолжить").click();
+  const a = (await page.locator(".slot").first().boundingBox())!;
+  const b = (await page.locator(".cell").nth(44).boundingBox())!;
+  const pick = async () => {
+    await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+    await page.mouse.down();
+  };
+  await pick();
+  await page.mouse.move(b.x + b.width * 2.1, b.y + b.height);
+  await expect(page.locator(".hint")).toHaveCount(0);
+  await page.mouse.up();
+  await expect(page.locator(".slot").first().locator(".block")).toHaveCount(4);
+  await pick();
+  const pointerX = b.x + b.width * 1.7;
+  await page.mouse.move(pointerX, b.y + b.height);
+  await expect(page.locator(".hint")).toHaveCount(4);
+  const indexes = () =>
+    page
+      .locator(".cell")
+      .evaluateAll((cells) =>
+        cells.flatMap((c, i) => (c.classList.contains("hint") ? [i] : [])),
+      );
+  expect(await indexes()).toEqual([44, 45, 54, 55]);
+  const held = (await page.locator(".ghost").boundingBox())!;
+  expect(Math.abs(held.x + held.width / 2 - pointerX)).toBeLessThan(1.1);
+  await expect(page.locator(".cell .block")).toHaveCount(4);
+  await page.mouse.up();
+  await expect(page.locator(".cell .block")).toHaveCount(8);
+  for (const i of [44, 45, 54, 55])
+    await expect(page.locator(".cell").nth(i).locator(".block")).toHaveCount(1);
+});
