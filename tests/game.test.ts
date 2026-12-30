@@ -1,6 +1,5 @@
 import { expect, test } from "vitest";
 import {
-  bonus,
   deal,
   empty,
   finished,
@@ -29,29 +28,33 @@ test("outside, overlap, cancelled move", () => {
     expect(move(r, 0, [x, y])).toBeUndefined();
   expect(r.score).toBe(0);
 });
-test.each(bonus.map((value, n) => [n, value]))("clear %i lines", (n, value) => {
-  const r = start();
-  r.slots[0] = 10;
-  const rows = Math.min(3, n),
-    cols = n - rows;
-  for (const i of range(100)) {
-    const x = i % 10,
-      y = Math.floor(i / 10);
-    r.board[i] = (x >= 3 && y < rows) || (y >= 3 && x < cols);
-  }
-  const result = move(r, 0, [0, 0])!;
-  expect(result.round.score).toBe(9 + value);
-  expect(result.cleared.length).toBe(10 * n - rows * cols);
-  expect(result.round.board.filter(Boolean).length).toBe(
-    (3 - rows) * (3 - cols),
-  );
-});
+test.each([0, 10, 40, 90, 160, 250, 360].map((value, n) => [n, value]))(
+  "clear %i lines",
+  (n, value) => {
+    const r = start();
+    r.slots[0] = 10;
+    const rows = Math.min(3, n),
+      cols = n - rows;
+    for (const i of range(100)) {
+      const x = i % 10,
+        y = Math.floor(i / 10);
+      r.board[i] = (x >= 3 && y < rows) || (y >= 3 && x < cols);
+    }
+    const result = move(r, 0, [0, 0])!;
+    expect(result.lineCount).toBe(n);
+    expect(result.round.score).toBe(9 + value);
+    expect(result.cleared.length).toBe(10 * n - rows * cols);
+    expect(result.round.board.filter(Boolean).length).toBe(
+      (3 - rows) * (3 - cols),
+    );
+  },
+);
 test("cross, single tile from pocket", () => {
   const r = start();
   r.slots = [1, 2, 3, 0];
   r.board = range(100).map((i) => i > 0 && (i < 10 || i % 10 === 0));
   const next = move(r, 3, [0, 0])!.round;
-  expect(next.score).toBe(21);
+  expect(next.score).toBe(41);
   expect(next.slots).toEqual([1, 2, 3, empty]);
   expect(next.board.some(Boolean)).toBe(false);
 });

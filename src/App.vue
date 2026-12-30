@@ -2,6 +2,7 @@
 import { computed, ref, shallowRef, onUnmounted, watch } from "vue";
 import { useGame } from "./store";
 import {
+  lineBonus,
   placement,
   N,
   shapes,
@@ -48,6 +49,12 @@ watch(
 
 const landed = ref<number[]>([]),
   gone = ref<number[]>([]);
+const combo = ref(0);
+let comboTimer = 0;
+function resetCombo() {
+  clearTimeout(comboTimer);
+  combo.value = 0;
+}
 let timer = 0;
 function resetEffects() {
   clearTimeout(timer);
@@ -55,6 +62,7 @@ function resetEffects() {
   gone.value = [];
 }
 function restart() {
+  resetCombo();
   resetEffects();
   game.restart();
   ended.value = null;
@@ -216,6 +224,11 @@ function release(e: PointerEvent) {
     return;
   }
   resetEffects();
+  resetCombo();
+  if (result.lineCount >= 2) {
+    combo.value = result.lineCount;
+    comboTimer = window.setTimeout(resetCombo, 1100);
+  }
   landed.value = result.added;
   gone.value = result.cleared;
   timer = window.setTimeout(resetEffects, 290);
@@ -234,6 +247,7 @@ onUnmounted(() => {
   window.removeEventListener("resize", cancel);
   cancel();
   resetEffects();
+  resetCombo();
   cancelAnimationFrame(raf);
 });
 </script>
@@ -304,6 +318,14 @@ onUnmounted(() => {
             />
           </div>
         </div>
+        <div
+          v-if="combo && !ended"
+          :key="current.score"
+          class="combo"
+          role="status"
+        >
+          Комбо ×{{ combo }} <span>+{{ lineBonus(combo) }}</span>
+        </div>
       </div>
       <div ref="tray" class="tray">
         <div
@@ -360,6 +382,9 @@ onUnmounted(() => {
         <template v-else-if="ended">
           <h2>Игра окончена</h2>
           <strong>{{ ended.score }}</strong>
+          <div v-if="combo" role="status">
+            Комбо ×{{ combo }} · +{{ lineBonus(combo) }}
+          </div>
           <div class="record">
             <svg><use href="#cup" /></svg>Рекорд {{ game.best }}
           </div>

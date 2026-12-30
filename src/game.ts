@@ -81,7 +81,7 @@ const lines = range(N).flatMap((i) => [
   range(N).map((j) => i * N + j),
   range(N).map((j) => j * N + i),
 ]);
-export const bonus = [0, 10, 20, 60, 80, 100, 120];
+export const lineBonus = (count: number) => 10 * count ** 2;
 export type Target = Point | "pocket";
 // Shared by hover and release. Never change the round or draw a new tray here.
 export function placement(board: boolean[], id: number, [x, y]: Point) {
@@ -93,7 +93,7 @@ export function placement(board: boolean[], id: number, [x, y]: Point) {
   return {
     added,
     cleared: [...new Set(full.flat())],
-    gain: added.length + bonus[full.length],
+    lineCount: full.length,
   };
 }
 
@@ -109,19 +109,25 @@ export function move(
   const board = r.board.slice();
   let added: number[] = [],
     cleared: number[] = [],
-    gain = 0;
+    lineCount = 0;
   if (target === "pocket") {
     if (slots[pocket] !== empty) return;
     slots[pocket] = id;
   } else {
     const plan = placement(board, id, target);
     if (!plan) return;
-    ({ added, cleared, gain } = plan);
+    ({ added, cleared, lineCount } = plan);
     for (const i of added) board[i] = true;
     for (const i of cleared) board[i] = false;
   }
   slots[slot] = empty;
   if (slots.slice(0, 3).every((v) => v === empty))
     slots.splice(0, 3, ...deal(random));
-  return { round: { board, slots, score: r.score + gain }, added, cleared };
+  const gain = added.length + lineBonus(lineCount);
+  return {
+    round: { board, slots, score: r.score + gain },
+    added,
+    cleared,
+    lineCount,
+  };
 }

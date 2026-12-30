@@ -212,3 +212,56 @@ test("near miss snaps into the gap shown by the shadow, far miss returns", async
   for (const i of [44, 45, 54, 55])
     await expect(page.locator(".cell").nth(i).locator(".block")).toHaveCount(1);
 });
+
+for (const [rows, cols, bonus] of [
+  [1, 0, 10],
+  [0, 2, 40],
+  [2, 1, 90],
+  [2, 2, 160],
+]) {
+  test(`clearing ${rows} rows and ${cols} columns in one move`, async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await page.evaluate(
+      ([r, c]) =>
+        localStorage.setItem(
+          "block-game:v1",
+          JSON.stringify({
+            best: 0,
+            round: {
+              board: Array.from(
+                { length: 100 },
+                (_, i) =>
+                  (i % 10 >= 2 && i < r * 10) || (i >= 20 && i % 10 < c),
+              ),
+              slots: [9, 1, 2, -1],
+              score: 0,
+            },
+          }),
+        ),
+      [rows, cols],
+    );
+    await page.reload();
+    await page.getByText("Продолжить").click();
+    const a = (await page.locator(".slot").first().boundingBox())!;
+    const b = (await page.locator(".board").boundingBox())!;
+    await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(b.x + b.width / 10, b.y + b.height / 10);
+    await expect(page.locator(".hint")).toHaveCount(4);
+    const banner = page.getByRole("status");
+    await expect(banner).toHaveCount(0);
+    await page.mouse.up();
+    if (rows + cols > 1)
+      await expect(banner).toHaveText(`Комбо ×${rows + cols} +${bonus}`);
+    else await expect(banner).toHaveCount(0);
+    await expect(page.locator("header strong")).toHaveText(String(4 + bonus));
+    expect(
+      await page.evaluate(
+        () => JSON.parse(localStorage.getItem("block-game:v1")!).best,
+      ),
+    ).toBe(4 + bonus);
+    await expect(banner).toHaveCount(0);
+  });
+}

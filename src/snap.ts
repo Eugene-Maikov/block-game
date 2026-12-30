@@ -2,7 +2,7 @@ import { fits, N, range, type Point } from "./game";
 
 // All distances are in cells, so touch and mouse use the same geometry.
 const radius = 0.95;
-const stickiness = 0.9;
+const stickiness = 0.20;
 
 export function createSnap(board: boolean[], id: number) {
   // The board cannot change during a drag. Cache valid anchors once.
